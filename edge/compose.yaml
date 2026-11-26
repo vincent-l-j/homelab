@@ -25,7 +25,7 @@ configs:
         reverse_proxy localhost:11000
       }
 
-      https://pihole.${DOMAIN_NAME}:443 {
+      https://pihole.home.arpa:443 {
         tls internal
         route {
           import private_ui
@@ -34,7 +34,7 @@ configs:
         }
       }
 
-      https://wg.${DOMAIN_NAME}:443 {
+      https://wg.home.arpa:443 {
         tls internal
         route {
           import private_ui

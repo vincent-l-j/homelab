@@ -71,8 +71,8 @@ For `DOMAIN_NAME=family.cloud`:
 | URL | Caddy upstream |
 | --- | --- |
 | `https://family.cloud` | Nextcloud at `localhost:11000` |
-| `https://pihole.family.cloud` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
-| `https://wg.family.cloud` | wg-easy at `127.0.0.1:WG_UI_PORT` |
+| `https://pihole.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
+| `https://wg.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
 
 Pi-hole's `FTLCONF_dns_hosts` supplies all three A records, pointing at `HOST_IP`,
 so browsers reach Caddy rather than individual containers. These records are
@@ -128,17 +128,17 @@ Replace the sample address and domain with your configured values:
 ```sh
 # LAN DNS path; all three should return the host's LAN address.
 dig @192.168.1.10 family.cloud +short
-dig @192.168.1.10 pihole.family.cloud +short
-dig @192.168.1.10 wg.family.cloud +short
+dig @192.168.1.10 pihole.home.arpa +short
+dig @192.168.1.10 wg.home.arpa +short
 
 # Check the client's default DNS path too.
-dig pihole.family.cloud +short
+dig pihole.home.arpa +short
 
 # Test Caddy independently of client DNS, using the exported CA.
-curl --cacert ./caddy-root.crt --resolve pihole.family.cloud:443:192.168.1.10 \
-  -I https://pihole.family.cloud/
-curl --cacert ./caddy-root.crt --resolve wg.family.cloud:443:192.168.1.10 \
-  -I https://wg.family.cloud/
+curl --cacert ./caddy-root.crt --resolve pihole.home.arpa:443:192.168.1.10 \
+  -I https://pihole.home.arpa/
+curl --cacert ./caddy-root.crt --resolve wg.home.arpa:443:192.168.1.10 \
+  -I https://wg.home.arpa/
 ```
 
 Expect a redirect to `/admin/` for Pi-hole and a wg-easy response or login

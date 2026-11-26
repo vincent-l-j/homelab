@@ -37,7 +37,7 @@ services:
       TZ: "${TZ}"
       FTLCONF_webserver_api_password: "${PIHOLE_PASSWORD:?Set PIHOLE_PASSWORD in .env}"
       FTLCONF_dns_listeningMode: "ALL"
-      FTLCONF_dns_hosts: "${HOST_IP:?Set HOST_IP in the root .env} ${DOMAIN_NAME:?Set DOMAIN_NAME in the root .env};${HOST_IP} pihole.${DOMAIN_NAME};${HOST_IP} wg.${DOMAIN_NAME}"
+      FTLCONF_dns_hosts: "${HOST_IP:?Set HOST_IP in the root .env} ${DOMAIN_NAME:?Set DOMAIN_NAME in the root .env};${HOST_IP} pihole.home.arpa;${HOST_IP} wg.home.arpa"
     networks:
       wg:
         ipv4_address: "${PIHOLE_IP}"
