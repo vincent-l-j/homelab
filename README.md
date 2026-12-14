@@ -70,11 +70,11 @@ For `DOMAIN_NAME=family.cloud`:
 
 | URL | Caddy upstream |
 | --- | --- |
-| `https://family.cloud` | Nextcloud at `localhost:11000` |
+| `https://family.cloud.home.arpa` | Nextcloud at `localhost:11000` |
 | `https://pihole.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
 | `https://wg.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
 
-Pi-hole's `FTLCONF_dns_hosts` supplies all three A records, pointing at `HOST_IP`,
+Pi-hole's `FTLCONF_dns_hosts` supplies all four A records, pointing at `HOST_IP`,
 so browsers reach Caddy rather than individual containers. These records are
 managed through Compose; edit `FTLCONF_dns_hosts` rather than the local DNS
 records in the Pi-hole UI, since environment-managed settings are read-only there.
