@@ -42,6 +42,14 @@ configs:
         }
       }
 
+      https://status.${BASE_DOMAIN}:443 {
+        tls internal
+        route {
+          import private_ui
+          reverse_proxy 127.0.0.1:${GATUS_UI_PORT:?Set GATUS_UI_PORT in the root .env}
+        }
+      }
+
 volumes:
   caddy_certs:
   caddy_config:

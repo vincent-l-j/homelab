@@ -1,0 +1,127 @@
+services:
+  gatus:
+    image: ghcr.io/twin/gatus:v5.38.0
+    container_name: gatus
+    restart: unless-stopped
+    environment:
+      # The config references these as $${VAR}, so Gatus substitutes them at
+      # startup and a `$` in the password is not re-interpreted.
+      SMTP_HOST: "${SMTP_HOST:?Set SMTP_HOST in monitoring/.env}"
+      SMTP_PORT: "${SMTP_PORT:?Set SMTP_PORT in monitoring/.env}"
+      SMTP_USERNAME: "${SMTP_USERNAME:?Set SMTP_USERNAME in monitoring/.env}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:?Set SMTP_PASSWORD in monitoring/.env}"
+      ALERT_EMAIL_FROM: "${ALERT_EMAIL_FROM:?Set ALERT_EMAIL_FROM in monitoring/.env}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:?Set ALERT_EMAIL_TO in monitoring/.env}"
+    # Resolve service names straight to Caddy, so a Pi-hole outage only fails
+    # the DNS checks instead of every check.
+    extra_hosts:
+      - "${BASE_DOMAIN:?Set BASE_DOMAIN in the root .env}:${HOST_IP:?Set HOST_IP in the root .env}"
+      - "pihole.${BASE_DOMAIN}:${HOST_IP}"
+      - "wg.${BASE_DOMAIN}:${HOST_IP}"
+    ports:
+      - "127.0.0.1:${GATUS_UI_PORT:?Set GATUS_UI_PORT in the root .env}:8080/tcp"
+    configs:
+      - source: gatus_config
+        target: /config/config.yaml
+
+configs:
+  gatus_config:
+    content: |
+      # Results are kept in memory only (lost on restart) to avoid SD card writes.
+      storage:
+        type: memory
+
+      ui:
+        title: Homelab status
+        header: Homelab
+
+      alerting:
+        email:
+          from: "$${ALERT_EMAIL_FROM}"
+          username: "$${SMTP_USERNAME}"
+          password: "$${SMTP_PASSWORD}"
+          host: "$${SMTP_HOST}"
+          port: $${SMTP_PORT}
+          to: "$${ALERT_EMAIL_TO}"
+          default-alert:
+            failure-threshold: 3
+            success-threshold: 2
+            send-on-resolved: true
+
+      endpoints:
+        # Caddy uses its internal CA, which Gatus doesn't trust. These checks
+        # only connect to HOST_IP, so skipping verification is acceptable.
+        - name: Nextcloud
+          group: services
+          url: "https://nextcloud.${BASE_DOMAIN}/status.php"
+          client:
+            insecure: true
+          conditions:
+            - "[STATUS] == 200"
+            - "[BODY].installed == true"
+            - "[BODY].maintenance == false"
+          alerts:
+            - type: email
+
+        - name: Nextcloud AIO interface
+          group: services
+          url: "https://${HOST_IP}:8080/"
+          client:
+            insecure: true
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: email
+
+        - name: Pi-hole admin
+          group: services
+          url: "https://pihole.${BASE_DOMAIN}/admin/"
+          client:
+            insecure: true
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: email
+
+        - name: wg-easy
+          group: services
+          url: "https://wg.${BASE_DOMAIN}/"
+          client:
+            insecure: true
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: email
+
+        - name: Pi-hole local records
+          group: dns
+          url: "${HOST_IP}"
+          dns:
+            query-name: "nextcloud.${BASE_DOMAIN}"
+            query-type: A
+          conditions:
+            - "[DNS_RCODE] == NOERROR"
+            - "[BODY] == ${HOST_IP}"
+          alerts:
+            - type: email
+
+        - name: Pi-hole upstream
+          group: dns
+          url: "${HOST_IP}"
+          dns:
+            query-name: cloudflare.com
+            query-type: A
+          conditions:
+            - "[DNS_RCODE] == NOERROR"
+          alerts:
+            - type: email
+
+        # Dashboard only: email can't be delivered while the internet is down.
+        - name: Internet
+          group: network
+          url: 1.1.1.1
+          dns:
+            query-name: cloudflare.com
+            query-type: A
+          conditions:
+            - "[DNS_RCODE] == NOERROR"

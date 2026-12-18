@@ -37,7 +37,7 @@ services:
       TZ: "${TZ}"
       FTLCONF_webserver_api_password: "${PIHOLE_PASSWORD:?Set PIHOLE_PASSWORD in .env}"
       FTLCONF_dns_listeningMode: "ALL"
-      FTLCONF_dns_hosts: "${HOST_IP:?Set HOST_IP in the root .env} nextcloud.${BASE_DOMAIN:?Set BASE_DOMAIN in the root .env};${HOST_IP} pihole.${BASE_DOMAIN};${HOST_IP} wg.${BASE_DOMAIN}"
+      FTLCONF_dns_hosts: "${HOST_IP:?Set HOST_IP in the root .env} nextcloud.${BASE_DOMAIN:?Set BASE_DOMAIN in the root .env};${HOST_IP} pihole.${BASE_DOMAIN};${HOST_IP} wg.${BASE_DOMAIN};${HOST_IP} status.${BASE_DOMAIN}"
     networks:
       wg:
         ipv4_address: "${PIHOLE_IP}"

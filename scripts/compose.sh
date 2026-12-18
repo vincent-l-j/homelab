@@ -19,6 +19,7 @@ case "$stack" in
 vpn) env_files=(--env-file .env --env-file vpn/.env) ;;
 edge) env_files=(--env-file .env) ;;
 nextcloud) env_files=(--env-file .env --env-file nextcloud/.env) ;;
+monitoring) env_files=(--env-file .env --env-file monitoring/.env) ;;
 *)
     echo "Unknown stack: $stack (expected vpn, edge or nextcloud)" >&2
     exit 1

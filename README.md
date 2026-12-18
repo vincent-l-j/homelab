@@ -1,15 +1,17 @@
 # Homelab
 
-Docker Compose stacks for Nextcloud AIO, Caddy, and WireGuard with Pi-hole DNS.
+Docker Compose stacks for Nextcloud AIO, Caddy, WireGuard with Pi-hole DNS, and
+Gatus monitoring.
 DDNS is not configured here.
 
 ## Layout
 
-| Stack                               | Purpose                                                   |
-| ----------------------------------- | --------------------------------------------------------- |
-| [edge](edge/compose.yaml)           | Host-networked Caddy providing HTTPS and reverse proxying |
-| [nextcloud](nextcloud/compose.yaml) | Nextcloud AIO, with Apache bound to `127.0.0.1:11000`     |
-| [vpn](vpn/compose.yaml)             | wg-easy v15 and Pi-hole on a shared Docker bridge         |
+| Stack                                 | Purpose                                                   |
+| ------------------------------------- | --------------------------------------------------------- |
+| [edge](edge/compose.yaml)             | Host-networked Caddy providing HTTPS and reverse proxying |
+| [nextcloud](nextcloud/compose.yaml)   | Nextcloud AIO, with Apache bound to `127.0.0.1:11000`     |
+| [vpn](vpn/compose.yaml)               | wg-easy v15 and Pi-hole on a shared Docker bridge         |
+| [monitoring](monitoring/compose.yaml) | Gatus health checks with email alerts                     |
 
 Run these on the same Linux Docker host with Docker Compose supporting inline
 `configs.content` and multiple `--env-file` arguments. WireGuard needs kernel
@@ -23,6 +25,7 @@ Run all commands below from the repository root:
 cp .env.example .env
 cp vpn/.env.example vpn/.env
 cp nextcloud/.env.example nextcloud/.env
+cp monitoring/.env.example monitoring/.env
 ```
 
 For existing installations, keep existing local environment files and data.
@@ -45,6 +48,8 @@ Edit the files before starting:
   HTTP to wg-easy over loopback only.
 - [Nextcloud environment example](nextcloud/.env.example): set the data path on
   a new installation. **Do not change the data path on an existing installation.**
+- [Monitoring environment example](monitoring/.env.example): set the SMTP
+  account Gatus sends alerts from, and the recipients.
 
 Local `.env` files are gitignored. Keep secrets out of the example files.
 Compose's `--env-file` supplies interpolation values; it does not inject all
@@ -56,6 +61,7 @@ of them into every container.
 docker compose --env-file .env --env-file vpn/.env -f vpn/compose.yaml up -d --build
 docker compose --env-file .env --env-file nextcloud/.env -f nextcloud/compose.yaml up -d
 docker compose --env-file .env -f edge/compose.yaml up -d
+docker compose --env-file .env --env-file monitoring/.env -f monitoring/compose.yaml up -d
 ```
 
 Use the same flags with `config --quiet` to validate configuration, or with
@@ -89,15 +95,16 @@ For `BASE_DOMAIN=surname.home.arpa`:
 | `https://nextcloud.surname.home.arpa` | Nextcloud at `localhost:11000`                                      |
 | `https://pihole.surname.home.arpa`    | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
 | `https://wg.surname.home.arpa`        | wg-easy at `127.0.0.1:WG_UI_PORT`                                   |
+| `https://status.surname.home.arpa`    | Gatus at `127.0.0.1:GATUS_UI_PORT`                                  |
 
-Pi-hole's `FTLCONF_dns_hosts` supplies all three A records, pointing at `HOST_IP`,
+Pi-hole's `FTLCONF_dns_hosts` supplies all A records, pointing at `HOST_IP`,
 so browsers reach Caddy rather than individual containers. These records are
 managed through Compose; edit `FTLCONF_dns_hosts` rather than the local DNS
 records in the Pi-hole UI, since environment-managed settings are read-only there.
 
-The two admin sites reject clients outside Caddy's `private_ranges` (private
-IPv4, IPv6 ULA, and loopback ranges). They still require their normal application
-logins. Nextcloud's access policy is unchanged. Caddy is intended to receive
+The admin and status sites reject clients outside Caddy's `private_ranges` (private
+IPv4, IPv6 ULA, and loopback ranges). The admin sites still require their normal
+application logins; the Gatus status page has no login. Nextcloud's access policy is unchanged. Caddy is intended to receive
 client connections directly, not through another reverse proxy.
 
 ### Make clients use Pi-hole
@@ -166,6 +173,25 @@ Transfer and trust this certificate securely; do not copy the CA private key.
 Remove the exported copy when finished. Keep the Caddy data volume so the CA
 remains stable across container recreation. An existing device that already
 trusts this Caddy CA should also trust the new sites.
+
+## Monitoring
+
+Gatus checks Nextcloud (`status.php`, including maintenance mode), the AIO
+interface, the Pi-hole and wg-easy UIs through Caddy, and Pi-hole DNS (a local
+record and an upstream lookup). After 3 consecutive failures it emails an alert,
+then emails again once the check recovers. The `Internet` check is
+dashboard-only, since email cannot go out while the connection is down.
+
+- Gatus maps the service hostnames to `HOST_IP` itself, so a Pi-hole outage
+  only fails the DNS checks. It skips certificate verification for Caddy's
+  internal CA.
+- Results are kept in memory to avoid SD card writes, so history resets when
+  the container restarts.
+- WireGuard's UDP tunnel is not checked directly; the wg-easy check only shows
+  that the container is running.
+- Gatus runs on the same host, so it cannot report the host itself going down.
+- The host firewall must allow the Gatus Docker bridge to reach `HOST_IP` on
+  TCP 443 and 8080 and on port 53.
 
 ## Verification
 
