@@ -63,6 +63,18 @@ Use the same flags with `config --quiet` to validate configuration, or with
 reapply both the VPN and edge stacks. Changing network addresses may require
 recreating the VPN network and updating client settings.
 
+[scripts/compose.sh](scripts/compose.sh) wraps these flags, passing any extra
+arguments to `docker compose`:
+
+```sh
+scripts/compose.sh edge down
+scripts/compose.sh vpn down
+scripts/compose.sh vpn logs -f
+```
+
+`down` keeps named volumes (Pi-hole, WireGuard, and Caddy data); do not add
+`-v` unless you intend to delete them.
+
 Nextcloud AIO's setup interface is `https://HOST_IP:8080` (self-signed
 certificate). Complete AIO setup using the configured Nextcloud hostname.
 The proxy configuration preserves the existing Nextcloud site and internal TLS.
