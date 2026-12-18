@@ -34,9 +34,12 @@ ones, and exported shell variables override both.
 Edit the files before starting:
 
 - [Root environment example](.env.example): set `DOMAIN_NAME` to the **existing
-  Nextcloud hostname**, without `https://` or a path. Set `HOST_IP` to the Docker
-  host's reserved LAN IPv4 address, not a container IP or public IP. Adjust the
-  Docker subnets and container addresses if they overlap other networks.
+  Nextcloud hostname**, without `https://` or a path. Set `BASE_DOMAIN` to the
+  parent domain for the admin UIs (e.g. `surname.home.arpa`); Pi-hole and
+  wg-easy are served at `pihole.BASE_DOMAIN` and `wg.BASE_DOMAIN`. Set
+  `HOST_IP` to the Docker host's reserved LAN IPv4 address, not a container IP
+  or public IP. Adjust the Docker subnets and container addresses if they
+  overlap other networks.
 - [VPN environment example](vpn/.env.example): set a strong Pi-hole password and
   the timezone. Keep `WG_EASY_INSECURE=true`: Caddy terminates HTTPS and talks
   HTTP to wg-easy over loopback only.
@@ -66,15 +69,15 @@ The proxy configuration preserves the existing Nextcloud site and internal TLS.
 
 ## Hostnames and routing
 
-For `DOMAIN_NAME=family.cloud`:
+For `DOMAIN_NAME=family.cloud.home.arpa` and `BASE_DOMAIN=surname.home.arpa`:
 
 | URL | Caddy upstream |
 | --- | --- |
 | `https://family.cloud.home.arpa` | Nextcloud at `localhost:11000` |
-| `https://pihole.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
-| `https://wg.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
+| `https://pihole.surname.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
+| `https://wg.surname.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
 
-Pi-hole's `FTLCONF_dns_hosts` supplies all four A records, pointing at `HOST_IP`,
+Pi-hole's `FTLCONF_dns_hosts` supplies all three A records, pointing at `HOST_IP`,
 so browsers reach Caddy rather than individual containers. These records are
 managed through Compose; edit `FTLCONF_dns_hosts` rather than the local DNS
 records in the Pi-hole UI, since environment-managed settings are read-only there.
@@ -102,7 +105,7 @@ internet. Limit host firewall DNS access to your LAN and intended VPN clients.
 Allow LAN/VPN clients to reach Caddy on TCP 443 (and TCP 80 for its HTTPS
 redirects). Forward UDP 51820 only if remote WireGuard access is needed.
 The WireGuard tunnel itself still uses its configured public endpoint and UDP
-51820; `wg.DOMAIN_NAME` is the management UI, not a replacement tunnel endpoint.
+51820; `wg.BASE_DOMAIN` is the management UI, not a replacement tunnel endpoint.
 Do not use a Pi-hole-only hostname to bootstrap the VPN from outside your LAN.
 
 ### Trust HTTPS certificates
@@ -127,18 +130,18 @@ Replace the sample address and domain with your configured values:
 
 ```sh
 # LAN DNS path; all three should return the host's LAN address.
-dig @192.168.1.10 family.cloud +short
-dig @192.168.1.10 pihole.home.arpa +short
-dig @192.168.1.10 wg.home.arpa +short
+dig @192.168.1.10 family.cloud.home.arpa +short
+dig @192.168.1.10 pihole.surname.home.arpa +short
+dig @192.168.1.10 wg.surname.home.arpa +short
 
 # Check the client's default DNS path too.
-dig pihole.home.arpa +short
+dig pihole.surname.home.arpa +short
 
 # Test Caddy independently of client DNS, using the exported CA.
-curl --cacert ./caddy-root.crt --resolve pihole.home.arpa:443:192.168.1.10 \
-  -I https://pihole.home.arpa/
-curl --cacert ./caddy-root.crt --resolve wg.home.arpa:443:192.168.1.10 \
-  -I https://wg.home.arpa/
+curl --cacert ./caddy-root.crt --resolve pihole.surname.home.arpa:443:192.168.1.10 \
+  -I https://pihole.surname.home.arpa/
+curl --cacert ./caddy-root.crt --resolve wg.surname.home.arpa:443:192.168.1.10 \
+  -I https://wg.surname.home.arpa/
 ```
 
 Expect a redirect to `/admin/` for Pi-hole and a wg-easy response or login
