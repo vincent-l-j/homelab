@@ -5,11 +5,11 @@ DDNS is not configured here.
 
 ## Layout
 
-| Stack | Purpose |
-| --- | --- |
-| [edge](edge/compose.yaml) | Host-networked Caddy providing HTTPS and reverse proxying |
-| [nextcloud](nextcloud/compose.yaml) | Nextcloud AIO, with Apache bound to `127.0.0.1:11000` |
-| [vpn](vpn/compose.yaml) | wg-easy v15 and Pi-hole on a shared Docker bridge |
+| Stack                               | Purpose                                                   |
+| ----------------------------------- | --------------------------------------------------------- |
+| [edge](edge/compose.yaml)           | Host-networked Caddy providing HTTPS and reverse proxying |
+| [nextcloud](nextcloud/compose.yaml) | Nextcloud AIO, with Apache bound to `127.0.0.1:11000`     |
+| [vpn](vpn/compose.yaml)             | wg-easy v15 and Pi-hole on a shared Docker bridge         |
 
 Run these on the same Linux Docker host with Docker Compose supporting inline
 `configs.content` and multiple `--env-file` arguments. WireGuard needs kernel
@@ -84,11 +84,11 @@ To move an existing installation to a new hostname, see
 
 For `BASE_DOMAIN=surname.home.arpa`:
 
-| URL | Caddy upstream |
-| --- | --- |
-| `https://nextcloud.surname.home.arpa` | Nextcloud at `localhost:11000` |
-| `https://pihole.surname.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
-| `https://wg.surname.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
+| URL                                   | Caddy upstream                                                      |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| `https://nextcloud.surname.home.arpa` | Nextcloud at `localhost:11000`                                      |
+| `https://pihole.surname.home.arpa`    | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
+| `https://wg.surname.home.arpa`        | wg-easy at `127.0.0.1:WG_UI_PORT`                                   |
 
 Pi-hole's `FTLCONF_dns_hosts` supplies all three A records, pointing at `HOST_IP`,
 so browsers reach Caddy rather than individual containers. These records are
@@ -191,3 +191,15 @@ Expect a redirect to `/admin/` for Pi-hole and a wg-easy response or login
 redirect. Open both sites in a browser on the LAN, then repeat over WireGuard.
 If DNS works but HTTPS does not, check VPN routes, firewall rules, CA trust,
 and the edge/VPN stack logs.
+
+## Formatting
+
+Shell scripts are formatted with [shfmt](https://github.com/mvdan/sh), and
+YAML, Markdown and JSON with [Prettier](https://prettier.io). Shared editor
+settings, including shfmt's options, live in [.editorconfig](.editorconfig).
+Install [pre-commit](https://pre-commit.com) to run both on every commit:
+
+```sh
+pre-commit install
+pre-commit run --all-files # format everything once
+```

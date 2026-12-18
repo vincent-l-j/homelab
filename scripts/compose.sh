@@ -16,13 +16,13 @@ stack=$1
 shift
 
 case "$stack" in
-    vpn)       env_files=(--env-file .env --env-file vpn/.env) ;;
-    edge)      env_files=(--env-file .env) ;;
-    nextcloud) env_files=(--env-file .env --env-file nextcloud/.env) ;;
-    *)
-        echo "Unknown stack: $stack (expected vpn, edge or nextcloud)" >&2
-        exit 1
-        ;;
+vpn) env_files=(--env-file .env --env-file vpn/.env) ;;
+edge) env_files=(--env-file .env) ;;
+nextcloud) env_files=(--env-file .env --env-file nextcloud/.env) ;;
+*)
+    echo "Unknown stack: $stack (expected vpn, edge or nextcloud)" >&2
+    exit 1
+    ;;
 esac
 
 exec docker compose "${env_files[@]}" -f "$stack/compose.yaml" "$@"
