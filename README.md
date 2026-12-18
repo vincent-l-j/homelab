@@ -33,10 +33,10 @@ ones, and exported shell variables override both.
 
 Edit the files before starting:
 
-- [Root environment example](.env.example): set `DOMAIN_NAME` to the **existing
-  Nextcloud hostname**, without `https://` or a path. Set `BASE_DOMAIN` to the
-  parent domain for the admin UIs (e.g. `surname.home.arpa`); Pi-hole and
-  wg-easy are served at `pihole.BASE_DOMAIN` and `wg.BASE_DOMAIN`. Set
+- [Root environment example](.env.example): set `BASE_DOMAIN` to the parent
+  domain for all sites (e.g. `surname.home.arpa`), without `https://` or a path.
+  Nextcloud, Pi-hole and wg-easy are served at `nextcloud.BASE_DOMAIN`,
+  `pihole.BASE_DOMAIN` and `wg.BASE_DOMAIN`. Set
   `HOST_IP` to the Docker host's reserved LAN IPv4 address, not a container IP
   or public IP. Adjust the Docker subnets and container addresses if they
   overlap other networks.
@@ -76,16 +76,17 @@ scripts/compose.sh vpn logs -f
 `-v` unless you intend to delete them.
 
 Nextcloud AIO's setup interface is `https://HOST_IP:8080` (self-signed
-certificate). Complete AIO setup using the configured Nextcloud hostname.
-The proxy configuration preserves the existing Nextcloud site and internal TLS.
+certificate). Complete AIO setup using `nextcloud.BASE_DOMAIN` as the domain.
+To move an existing installation to a new hostname, see
+[Change the Nextcloud hostname](#change-the-nextcloud-hostname).
 
 ## Hostnames and routing
 
-For `DOMAIN_NAME=family.cloud.home.arpa` and `BASE_DOMAIN=surname.home.arpa`:
+For `BASE_DOMAIN=surname.home.arpa`:
 
 | URL | Caddy upstream |
 | --- | --- |
-| `https://family.cloud.home.arpa` | Nextcloud at `localhost:11000` |
+| `https://nextcloud.surname.home.arpa` | Nextcloud at `localhost:11000` |
 | `https://pihole.surname.home.arpa` | Pi-hole at `127.0.0.1:PIHOLE_UI_PORT`, redirecting `/` to `/admin/` |
 | `https://wg.surname.home.arpa` | wg-easy at `127.0.0.1:WG_UI_PORT` |
 
@@ -120,6 +121,36 @@ The WireGuard tunnel itself still uses its configured public endpoint and UDP
 51820; `wg.BASE_DOMAIN` is the management UI, not a replacement tunnel endpoint.
 Do not use a Pi-hole-only hostname to bootstrap the VPN from outside your LAN.
 
+### Change the Nextcloud hostname
+
+AIO stores its domain in its own configuration, so changing `BASE_DOMAIN` alone
+does not move Nextcloud. Follow AIO's
+[domain change steps](https://github.com/nextcloud/all-in-one#how-to-change-the-domain):
+
+1. Create a backup in the AIO interface (`https://HOST_IP:8080`), then stop the
+   containers there.
+2. Set `BASE_DOMAIN` in the root `.env` and remove the old `DOMAIN_NAME`, then
+   reapply the VPN and edge stacks so Pi-hole and Caddy serve the new names:
+
+   ```sh
+   scripts/compose.sh vpn up -d --build
+   scripts/compose.sh edge up -d
+   ```
+
+3. Edit the `domain` value in AIO's configuration to the new
+   `nextcloud.BASE_DOMAIN`:
+
+   ```sh
+   sudo docker run -it --rm --volume nextcloud_aio_mastercontainer:/mnt/docker-aio-config:rw \
+     alpine sh -c "apk add --no-cache nano && nano /mnt/docker-aio-config/data/configuration.json"
+   ```
+
+4. Start the containers again in the AIO interface. AIO updates Nextcloud's
+   trusted domain and URLs on startup.
+5. Check that `dig @HOST_IP nextcloud.BASE_DOMAIN +short` returns `HOST_IP`
+   and the new URL loads, then point desktop and mobile clients at it; the old
+   hostname no longer resolves.
+
 ### Trust HTTPS certificates
 
 All Caddy sites use `tls internal`, not public ACME certificates. Install
@@ -142,7 +173,7 @@ Replace the sample address and domain with your configured values:
 
 ```sh
 # LAN DNS path; all three should return the host's LAN address.
-dig @192.168.1.10 family.cloud.home.arpa +short
+dig @192.168.1.10 nextcloud.surname.home.arpa +short
 dig @192.168.1.10 pihole.surname.home.arpa +short
 dig @192.168.1.10 wg.surname.home.arpa +short
 
